@@ -46,7 +46,8 @@ export function OperationsPage() {
           <OperationList
             tasks={operations[tab]}
             results={shift.results}
-            emptyMessage={tab === 'todo' ? 'Нет заданий к выполнению' : 'Выполненных заданий пока нет'}
+            emptyMessage={tab === 'completed' ? 'Нет выполненных операций'
+              : operations.progress.total ? 'Все задания выполнены' : 'Нет заданий'}
             onOpen={(id, button) => {
               origin.current = { button, scrollY: window.scrollY }
               setSelectedTaskId(id)

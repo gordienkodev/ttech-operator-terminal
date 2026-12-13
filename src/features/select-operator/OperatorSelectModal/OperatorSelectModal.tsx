@@ -30,8 +30,8 @@ export function OperatorSelectModal({ onDismiss }: OperatorSelectModalProps) {
         if (selectedId) onDismiss()
       }}
     >
-      <h2 id="operator-title" className={styles.title}>Выберите оператора</h2>
-      {warning && <p className={styles.warning} role="alert">{warning}</p>}
+      <h2 id="operator-title">Выберите оператора</h2>
+      {warning && <p role="alert">{warning}</p>}
       <div className={styles.list}>
         {operators.map(({ id, name }) => {
           const current = id === selectedId

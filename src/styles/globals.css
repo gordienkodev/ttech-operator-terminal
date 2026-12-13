@@ -1,22 +1,26 @@
 @import "tailwindcss";
 @import "./tokens.css";
 
+html {
+  scroll-padding-top: calc(var(--header-height) + var(--space-2));
+}
+
 body {
   background: var(--color-bg);
   color: var(--color-text);
-  font-family: Inter, system-ui, sans-serif;
-  font-size: 1.125rem;
+  font-family: var(--font-sans);
+  font-size: var(--font-body);
   line-height: 1.4;
   overflow-wrap: anywhere;
 }
 
 :focus-visible {
-  outline: 3px solid var(--color-primary);
+  outline: 3px solid var(--color-focus);
   outline-offset: 3px;
 }
 
 @media (width < 640px) {
   body {
-    font-size: 1rem;
+    font-size: var(--font-secondary);
   }
 }

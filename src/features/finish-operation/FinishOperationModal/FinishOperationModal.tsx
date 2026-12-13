@@ -27,8 +27,8 @@ export function FinishOperationModal({ task, onDismiss, onConfirm }: Props) {
         <h2 id="finish-title">Завершение операции</h2>
         <p>№{task.code} · {task.name}</p>
       </header>
-      <QuantityStepper label="Годные" value={goodCount} onChange={setGoodCount} />
-      <QuantityStepper label="Брак" value={rejectCount} onChange={setRejectCount} />
+      <QuantityStepper label="Годные детали" value={goodCount} onChange={setGoodCount} />
+      <QuantityStepper label="Брак" reject value={rejectCount} onChange={setRejectCount} />
       {error && <p role="alert">{error}</p>}
       <footer>
         <button type="button" onClick={onDismiss}>Отмена</button>

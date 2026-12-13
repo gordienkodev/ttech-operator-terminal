@@ -1,64 +1,55 @@
+.view {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-3);
+}
+
 .panel {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: var(--space-6);
-  padding: clamp(16px, 4vw, 48px);
+  gap: var(--space-5);
+  padding: clamp(16px, 3vw, 32px);
   background: var(--color-surface);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
-}
-
-.status {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  color: var(--color-success);
-  font-weight: 600;
-}
-
-.panel h2 {
-  margin-block: var(--space-2);
-  font-size: clamp(1.5rem, 3vw, 2rem);
-  font-weight: 700;
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-card);
 }
 
 .metrics {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--space-4);
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-3);
   font-variant-numeric: tabular-nums;
 }
 
 .metrics > div {
-  padding-top: var(--space-3);
-  border-top: 1px solid var(--color-border);
+  padding: var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-muted);
 }
 
-.panel dt {
-  color: var(--color-muted);
-}
-
-.panel dd {
-  font-weight: 600;
-}
-
-.metrics dd {
-  font-size: 1.25rem;
-}
+.panel dt { color: var(--color-muted); font-size: var(--font-secondary); }
+.panel dd { font-weight: 650; }
+.metrics dd { margin-top: var(--space-1); font-size: var(--font-action); }
+.metrics .good { background: var(--color-success-bg); color: var(--color-success); }
+.metrics .reject { background: var(--color-danger-bg); color: var(--color-danger); }
+.metrics .exceeded { color: var(--color-danger); }
+.good dd, .reject dd { font-size: 1.75rem; line-height: 1; }
 
 .reason {
-  background: var(--color-bg);
+  background: var(--color-warning-bg);
   padding: var(--space-4);
   border-radius: var(--radius-md);
   white-space: pre-wrap;
 }
 
-.reason dd + dt {
-  margin-top: var(--space-3);
+.reason dt { color: var(--color-warning); }
+.reason dd + dt { margin-top: var(--space-3); }
+
+@media (width < 960px) {
+  .metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
 @media (width < 560px) {
-  .metrics {
-    grid-template-columns: minmax(0, 1fr);
-  }
+  .metrics > div { padding: var(--space-3); }
+  .metrics > div:nth-child(n + 3) { grid-column: 1 / -1; }
 }
