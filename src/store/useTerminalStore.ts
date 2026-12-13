@@ -4,6 +4,7 @@ import { findOperator } from '../data/operators'
 import { createDemoShift } from '../data/demoOperations'
 import type { ShiftState } from '../types/operation'
 import { isValidShift } from './isValidShift'
+import { getOperationStatus } from './selectors'
 
 const version = 1
 
@@ -15,6 +16,7 @@ interface TerminalData {
 interface TerminalState extends TerminalData {
   storageWarning: string | null
   selectOperator: (id: string) => boolean
+  startOperation: (taskId: string, now?: number) => boolean
 }
 
 export function createTerminalStore(getStorage = () => window.localStorage) {
@@ -26,7 +28,11 @@ export function createTerminalStore(getStorage = () => window.localStorage) {
         if (raw === null) return null
         const saved = JSON.parse(raw)
         const shift = saved?.state?.shift
-        if (saved?.version === version && (shift === undefined || isValidShift(shift))) {
+        // До этапа 4 у смены не было журнала.
+        if (shift?.activeOperation === null && shift.events === undefined) shift.events = []
+        if (saved?.version === version && (shift === undefined ||
+          (isValidShift(shift) && (!shift.activeOperation ||
+            shift.activeOperation.operatorId === saved.state.selectedOperatorId)))) {
           return { version, state: {
             selectedOperatorId: saved.state?.selectedOperatorId ?? null,
             shift: shift ?? initialShift,
@@ -58,6 +64,32 @@ export function createTerminalStore(getStorage = () => window.localStorage) {
           } catch {
             // Обновляем предупреждение без повторной записи через persist.
             set({ storageWarning: 'Выбор не сохранён. После обновления страницы проверьте оператора.' })
+          }
+          return true
+        },
+        startOperation(taskId, now = Date.now()) {
+          const { selectedOperatorId: operatorId, shift } = get()
+          if (!operatorId || !findOperator(operatorId) || shift.activeOperation ||
+              !shift.tasks.some(task => task.id === taskId) ||
+              getOperationStatus(shift, taskId) !== 'pending' ||
+              !Number.isSafeInteger(now) || now > 8.64e15 || now < shift.createdAt ||
+              now < (shift.events.at(-1)?.at ?? 0)) return false
+
+          const event = {
+            id: shift.id + ':' + shift.events.length,
+            shiftId: shift.id, taskId, operatorId, at: now, type: 'started' as const,
+          }
+          try {
+            save({
+              shift: {
+                ...shift,
+                activeOperation: { taskId, operatorId, startedAt: now, status: 'running', pauses: [] },
+                events: [...shift.events, event],
+              },
+              storageWarning: null,
+            })
+          } catch {
+            set({ storageWarning: 'Начало операции не сохранено. При обновлении страницы данные будут потеряны.' })
           }
           return true
         },

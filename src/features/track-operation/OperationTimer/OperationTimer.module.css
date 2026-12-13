@@ -1,0 +1,40 @@
+.timer {
+  position: relative;
+  display: grid;
+  place-items: center;
+  align-content: center;
+  width: min(100%, 280px);
+  aspect-ratio: 1;
+  justify-self: center;
+  color: var(--color-primary);
+  font-weight: 600;
+  text-align: center;
+  container-type: inline-size;
+}
+
+.timer[data-exceeded="true"] {
+  color: var(--color-pause);
+}
+
+.timer svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  fill: none;
+  stroke-width: 5;
+}
+
+.timer span {
+  font-size: 7cqi;
+}
+
+.timer strong {
+  color: var(--color-text);
+  font-size: 22cqi;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.25;
+}
+
+.timer strong[data-hours="true"] {
+  font-size: 14cqi;
+}

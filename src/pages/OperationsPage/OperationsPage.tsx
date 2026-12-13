@@ -1,4 +1,4 @@
-import { ArrowLeft } from 'lucide-react'
+import { OperationPage } from '../OperationPage/OperationPage'
 import { useLayoutEffect, useRef, useState } from 'react'
 import { OperationList } from '../../features/view-operations/OperationList/OperationList'
 import { OperationTabs, type OperationTab } from '../../features/view-operations/OperationTabs/OperationTabs'
@@ -13,7 +13,8 @@ export function OperationsPage() {
   const [selectedTaskId, setSelectedTaskId] = useState<string | null>(null)
   const origin = useRef<{ button: HTMLButtonElement, scrollY: number } | null>(null)
   const back = useRef<HTMLButtonElement>(null)
-  const selected = shift.tasks.find(task => task.id === selectedTaskId)
+  const taskId = shift.activeOperation?.taskId ?? selectedTaskId
+  const selected = shift.tasks.find(task => task.id === taskId)
   const operations = selectOperations(shift)
 
   useLayoutEffect(() => {
@@ -30,13 +31,7 @@ export function OperationsPage() {
   return (
     <>
       {selected && (
-        <section className={styles.details}>
-          <button type="button" ref={back} onClick={() => setSelectedTaskId(null)}>
-            <ArrowLeft aria-hidden="true" /> К списку заданий
-          </button>
-          <h2>№{selected.code} · {selected.name}</h2>
-          <p>Норма {selected.normMs / 60_000} мин</p>
-        </section>
+        <OperationPage task={selected} backRef={back} onBack={() => setSelectedTaskId(null)} />
       )}
       <div hidden={!!selected}>
         <div className={styles.page}>

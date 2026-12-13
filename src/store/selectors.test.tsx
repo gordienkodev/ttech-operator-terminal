@@ -15,7 +15,7 @@ test.each(['running', 'paused'] as const)('%s остаётся в списке, 
   const shift = createDemoShift()
   shift.tasks = shift.tasks.slice(0, 4)
   const [first, second, third, fourth] = shift.tasks
-  shift.activeOperation = { taskId: second.id, status }
+  shift.activeOperation = { taskId: second.id, status, operatorId: 'op-01', startedAt: shift.createdAt, pauses: [] }
   for (const taskId of [first.id, 'other']) {
     shift.results[taskId] = { taskId, goodCount: 8, rejectCount: 1 }
   }

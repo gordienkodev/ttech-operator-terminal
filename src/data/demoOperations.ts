@@ -23,6 +23,7 @@ export function createDemoShift(): ShiftState {
       task('120', 'Контроль размеров', 7),
     ],
     activeOperation: null,
+    events: [],
     results: {},
   }
 }

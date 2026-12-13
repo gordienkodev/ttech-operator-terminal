@@ -1,5 +1,6 @@
 import { expect, test, vi } from 'vitest'
 import { createTerminalStore } from './useTerminalStore'
+import { getOperationStatus } from './selectors'
 
 function setup(initial: string | null = null) {
   const storage = {
@@ -48,6 +49,54 @@ test('смена оператора и перезагрузка сохраняю
   expect(reload().getState().shift).toEqual({ ...shift, tasks: [task], results })
 })
 
+test('запуск атомарно сохраняет одно событие, запрещает повторный и параллельный старт', () => {
+  const { store, reload, storage } = setup()
+  const { startOperation, selectOperator, shift } = store.getState()
+  const [first, second] = shift.tasks
+  const now = shift.createdAt + 500
+  expect(startOperation(first.id, now)).toBe(false)
+  selectOperator('op-01')
+  expect(startOperation('missing', now)).toBe(false)
+  expect(startOperation(first.id, shift.createdAt - 1)).toBe(false)
+  expect(startOperation(first.id, now)).toBe(true)
+  expect(startOperation(first.id, now)).toBe(false)
+  expect(startOperation(second.id, now + 1)).toBe(false)
+  expect(storage.setItem).toHaveBeenCalledTimes(2)
+  const restored = reload().getState()
+  expect(restored.selectedOperatorId).toBe('op-01')
+  expect(getOperationStatus(restored.shift, first.id)).toBe('running')
+  expect(restored.shift.activeOperation).toEqual({
+    taskId: first.id, operatorId: 'op-01', startedAt: now, status: 'running', pauses: [],
+  })
+  expect(restored.shift.events).toEqual([{
+    id: expect.any(String), type: 'started', shiftId: shift.id, taskId: first.id, operatorId: 'op-01', at: now,
+  }])
+  expect(restored.selectOperator('op-02')).toBe(false)
+  expect(restored.startOperation(second.id, now + 1000)).toBe(false)
+})
+
+test('смена этапа 3 получает пустой журнал, завершённое задание нельзя запустить', () => {
+  const { shift } = setup().store.getState()
+  const taskId = shift.tasks[0].id
+  shift.results[taskId] = { taskId, goodCount: 1, rejectCount: 0 }
+  const { store } = setup(JSON.stringify({
+    version: 1, state: { selectedOperatorId: 'op-01', shift: { ...shift, events: undefined } },
+  }))
+  expect(store.getState().selectedOperatorId).toBe('op-01')
+  expect(store.getState().startOperation(taskId, shift.createdAt)).toBe(false)
+  expect(store.getState().shift.events).toEqual([])
+})
+
+test('несовпадение оператора или события с активным заданием блокирует восстановление', () => {
+  const { store, reload } = setup()
+  store.getState().selectOperator('op-01')
+  store.getState().startOperation('task-010')
+  store.setState({ selectedOperatorId: 'op-02' })
+  expect(reload().getState().storageWarning).toBeTruthy()
+  store.setState({ selectedOperatorId: 'op-01', shift: { ...store.getState().shift, events: [] } })
+  expect(reload().getState().storageWarning).toBeTruthy()
+})
+
 test('неизвестный ID не меняет текущий выбор', () => {
   const { store, storage } = setup()
   store.getState().selectOperator('op-01')
@@ -60,7 +109,7 @@ test('активная операция блокирует смену опера
   const { store } = setup()
   store.getState().selectOperator('op-01')
   const { shift } = store.getState()
-  store.setState({ shift: { ...shift, activeOperation: { taskId: shift.tasks[0].id, status: 'running' } } })
+  expect(store.getState().startOperation(shift.tasks[0].id, shift.createdAt)).toBe(true)
   expect(store.getState().selectOperator('op-02')).toBe(false)
   expect(store.getState().selectedOperatorId).toBe('op-01')
 })
