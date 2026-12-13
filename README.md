@@ -1,36 +1,32 @@
-# T-Tech Operator Terminal
+# React + TypeScript + Vite
 
-Веб-приложение для оператора станка с ЧПУ.
+This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
 
-Тестовое задание на позицию AI-программиста в компании T-Tech.
+Currently, two official plugins are available:
 
-## Планируемый функционал
+- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
+- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
 
-- Выбор оператора и производственной операции.
-- Прогресс выполнения заданий за смену.
-- Таймер выполнения операции.
-- Пауза с указанием причины.
-- Учёт годных деталей и брака.
-- Контроль превышения нормативного времени.
-- Отметки за смену.
-- Адаптивный интерфейс для планшета.
-- Сохранение данных в браузере.
+## React Compiler
 
-## Технологии
+The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
 
-- React
-- TypeScript
-- Vite
-- Zustand
-- Tailwind CSS
-- LocalStorage
-- Vitest
+## Expanding the Oxlint configuration
 
-## Ветки
+If you are developing a production application, we recommend enabling type-aware lint rules by installing `tsrs` and editing `.oxlintrc.json`:
 
-- main — стабильная версия.
-- dev — ветка разработки.
+```json
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "plugins": ["react", "typescript", "oxc"],
+  "options": {
+    "typeAware": true
+  },
+  "rules": {
+    "react/rules-of-hooks": "error",
+    "react/only-export-components": ["warn", { "allowConstantExport": true }]
+  }
+}
+```
 
-## Статус
-
-В разработке.
+See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
