@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef, useState } from 'react'
 import { normalizeOvertimeReason, overtimeReasons } from '../../../data/reasons'
 import type { FinishSnapshot, ReasonSelection } from '../../../types/operation'
-import { formatDuration } from '../../../utils/operationTime'
+import { formatDeviation, formatDuration } from '../../../utils/operationTime'
 import styles from './OvertimeReasonModal.module.css'
 
 interface Props {
@@ -10,9 +10,6 @@ interface Props {
   onDismiss: () => void
 }
 
-const minutes = new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 2 })
-const percent = new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 1, roundingMode: 'ceil' })
-
 export function OvertimeReasonModal({ snapshot, onConfirm, onDismiss }: Props) {
   const dialog = useRef<HTMLDialogElement>(null)
   const [reasonId, setReasonId] = useState('')
@@ -20,7 +17,6 @@ export function OvertimeReasonModal({ snapshot, onConfirm, onDismiss }: Props) {
   const [error, setError] = useState(false)
   const reason = normalizeOvertimeReason({ reasonId, comment })
   const { workMs, normMs } = snapshot
-  const deviation = workMs - normMs
 
   useLayoutEffect(() => {
     const element = dialog.current!
@@ -37,7 +33,7 @@ export function OvertimeReasonModal({ snapshot, onConfirm, onDismiss }: Props) {
           <div><dt>Фактически</dt><dd>{formatDuration(workMs)}</dd></div>
           <div>
             <dt>Превышение</dt>
-            <dd>+{minutes.format(deviation / 60_000)} мин (+{percent.format(deviation / normMs * 100)}%)</dd>
+            <dd>{formatDeviation(workMs, normMs)}</dd>
           </div>
         </dl>
         <div className={styles.options}>

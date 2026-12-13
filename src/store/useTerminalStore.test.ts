@@ -55,6 +55,10 @@ test('завершение сохраняется одной записью, о�
     progress: { total: 12, completed: 1, remaining: 11 }, completed: [task],
   })
   expect(restored.startOperation(task.id, at + 16000)).toBe(false)
+  expect(restored.pauseOperation({ reasonId: 'break' }, at + 16000)).toBe(false)
+  expect(restored.finishOperation({ ...snapshot, goodCount: 99 })).toBe(false)
+  expect(reload().getState().shift).toEqual(restored.shift)
+  expect(storage.setItem).toHaveBeenCalledTimes(1)
   expect(restored.startOperation(shift.tasks[1].id, at + 16000)).toBe(true)
   expect(reload().getState().shift.activeOperation?.taskId).toBe(shift.tasks[1].id)
 })

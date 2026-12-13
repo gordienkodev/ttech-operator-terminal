@@ -1,12 +1,68 @@
 import { renderToStaticMarkup } from 'react-dom/server'
 import { expect, test, vi } from 'vitest'
 import { createDemoShift } from '../../data/demoOperations'
+import type { CompletedResult, OperationResult } from '../../types/operation'
 import { OvertimeReasonModal } from '../../features/explain-overtime/OvertimeReasonModal/OvertimeReasonModal'
 import { FinishOperationModal } from '../../features/finish-operation/FinishOperationModal/FinishOperationModal'
 import { PauseReasonModal } from '../../features/pause-operation/PauseReasonModal/PauseReasonModal'
 import { OperationPage } from './OperationPage'
 import { OperationsPage } from '../OperationsPage/OperationsPage'
 import * as terminal from '../../store/useTerminalStore'
+
+const completed: CompletedResult = {
+  taskId: createDemoShift().tasks[0].id, operatorId: 'op-01',
+  startedAt: 0, finishedAt: 49_000, normMs: 30_000, workMs: 39_000, pauseMs: 10_000,
+  pauses: [{ reasonId: 'break', startedAt: 10_000, endedAt: 20_000 }],
+  goodCount: 12, rejectCount: 1,
+  overtimeReason: { reasonId: 'material', comment: 'Проверка материала' },
+}
+
+function renderResult(result: OperationResult, selectedOperatorId = 'op-01') {
+  const initial = terminal.useTerminalStore.getInitialState()
+  const shift = createDemoShift()
+  shift.results[result.taskId] = result
+  const mock = vi.spyOn(terminal, 'useTerminalStore').mockImplementation(
+    selector => selector({ ...initial, shift, selectedOperatorId }),
+  )
+  try {
+    return renderToStaticMarkup(<OperationPage task={shift.tasks[0]} backRef={null} onBack={() => {}} />)
+  } finally {
+    mock.mockRestore()
+  }
+}
+
+test('завершённое задание показывает сохранённый результат, автора и только возврат', () => {
+  const html = renderResult(completed, 'op-02')
+  expect(html).toContain('Иванов И. И.')
+  expect(html).toContain('Годные</dt><dd>12</dd>')
+  expect(html).toContain('Брак</dt><dd>1</dd>')
+  expect(html).toContain('Норма</dt><dd>00:30</dd>')
+  expect(html).toContain('Рабочее время</dt><dd>00:39</dd>')
+  expect(html).toContain('Простой</dt><dd>00:10</dd>')
+  expect(html).toContain('+0,15 мин (+30%)')
+  expect(html).toContain(new Date(completed.startedAt).toLocaleTimeString('ru-RU'))
+  expect(html).toContain(new Date(completed.finishedAt).toLocaleTimeString('ru-RU'))
+  expect(html).toContain('Особенности материала')
+  expect(html).toContain('Проверка материала')
+  expect(html.match(/<button/g)).toHaveLength(1)
+  expect(html).toContain('К списку заданий')
+  expect(html).not.toMatch(/disabled|role="timer"|<dialog/)
+})
+
+test('без превышения скрыты причина, комментарий и имя текущего оператора', () => {
+  const html = renderResult({ ...completed, finishedAt: 34_000, workMs: 24_000, overtimeReason: undefined })
+  expect(html).toContain('−0,1 мин (−20%)')
+  expect(html).not.toMatch(/Причина|Комментарий|Выполнил|Иванов/)
+  expect(renderResult({ ...completed, finishedAt: 40_000, workMs: 30_000, overtimeReason: undefined }))
+    .toContain('По норме')
+})
+
+test('старое сохранение показывает выпуск без вымышленных времени и автора', () => {
+  const html = renderResult({ taskId: completed.taskId, goodCount: 8, rejectCount: 0 })
+  expect(html).toContain('Годные</dt><dd>8</dd>')
+  expect(html).toContain('Брак</dt><dd>0</dd>')
+  expect(html).not.toMatch(/Выполнил|Рабочее время|Начал|Простой/)
+})
 
 test('окно завершения открывается с двумя нулевыми счётчиками и доступной отменой', () => {
   const confirm = vi.fn()

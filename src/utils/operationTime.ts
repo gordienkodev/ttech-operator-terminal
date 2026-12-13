@@ -1,5 +1,16 @@
 import type { ActiveOperation } from '../types/operation'
 
+const minutes = new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 2 })
+const percent = new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 1, roundingMode: 'ceil' })
+
+export function formatDeviation(workMs: number, normMs: number) {
+  const difference = workMs - normMs
+  if (!difference) return 'По норме'
+  const sign = difference > 0 ? '+' : '−'
+  const delta = Math.abs(difference)
+  return `${sign}${minutes.format(delta / 60_000)} мин (${sign}${percent.format(delta / normMs * 100)}%)`
+}
+
 export function operationTime(active: ActiveOperation | null, now: number, normMs: number) {
   const elapsedMs = active ? Math.max(0, now - active.startedAt) : 0
   let pauseMs = 0

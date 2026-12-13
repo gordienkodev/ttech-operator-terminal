@@ -7,6 +7,7 @@ import { prepareFinish, requiresOvertimeReason } from '../../utils/finishOperati
 import { PauseReasonModal } from '../../features/pause-operation/PauseReasonModal/PauseReasonModal'
 import { OperationActions } from '../../features/track-operation/OperationActions/OperationActions'
 import { OperationTimer } from '../../features/track-operation/OperationTimer/OperationTimer'
+import { CompletedOperationView } from '../../features/view-completed-operation/CompletedOperationView/CompletedOperationView'
 import { useTerminalStore } from '../../store/useTerminalStore'
 import type { FinishSnapshot, OperationTask } from '../../types/operation'
 import { formatDuration, operationTime } from '../../utils/operationTime'
@@ -21,6 +22,23 @@ interface Props {
 export function OperationPage({ task, onBack, backRef }: Props) {
   const active = useTerminalStore(state => state.shift.activeOperation)
   const result = useTerminalStore(state => state.shift.results[task.id])
+  const operatorId = useTerminalStore(state => state.selectedOperatorId)
+
+  return (
+    <section className={styles.page}>
+      <button className={styles.back} type="button" ref={backRef} disabled={!!active} onClick={onBack}>
+        <ArrowLeft aria-hidden="true" /> К списку заданий
+      </button>
+      {result
+        ? <CompletedOperationView task={task} result={result} currentOperatorId={operatorId} />
+        : <OperationWork task={task} onBack={onBack} />}
+      {/* Этап 9 — отметки выбранной операции */}
+    </section>
+  )
+}
+
+function OperationWork({ task, onBack }: Pick<Props, 'task' | 'onBack'>) {
+  const active = useTerminalStore(state => state.shift.activeOperation)
   const start = useTerminalStore(state => state.startOperation)
   const pause = useTerminalStore(state => state.pauseOperation)
   const resume = useTerminalStore(state => state.resumeOperation)
@@ -45,10 +63,7 @@ export function OperationPage({ task, onBack, backRef }: Props) {
   const open = active?.status === 'paused' ? active.pauses.at(-1) : undefined
 
   return (
-    <section className={styles.page}>
-      <button className={styles.back} type="button" ref={backRef} disabled={!!active} onClick={onBack}>
-        <ArrowLeft aria-hidden="true" /> К списку заданий
-      </button>
+    <>
       <div className={styles.panel}>
         <div>
           <h2>№{task.code} · {task.name}</h2>
@@ -68,17 +83,15 @@ export function OperationPage({ task, onBack, backRef }: Props) {
             </>}
           </dl>
         </div>
-        {result
-          ? <p>Годных {result.goodCount} · Брак {result.rejectCount}</p>
-          : <OperationTimer status={active?.status ?? 'pending'} {...time} />}
+        <OperationTimer status={active?.status ?? 'pending'} {...time} />
       </div>
-      {!result && <OperationActions
+      <OperationActions
         status={active?.status ?? 'pending'}
         onStart={() => setError(!start(task.id))}
         onPause={() => setChoosingReason(true)}
         onResume={() => setError(!resume())}
         onFinish={() => setFinishStep('counts')}
-      />}
+      />
       {finishStep === 'counts' && active && <FinishOperationModal
         task={task}
         onDismiss={() => setFinishStep(null)}
@@ -111,6 +124,6 @@ export function OperationPage({ task, onBack, backRef }: Props) {
         }}
       />}
       {error && <p role="alert">Не удалось начать или продолжить задание. Проверьте системное время.</p>}
-    </section>
+    </>
   )
 }
