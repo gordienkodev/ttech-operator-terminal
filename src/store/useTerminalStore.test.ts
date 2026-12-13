@@ -1,6 +1,7 @@
 import { expect, test, vi } from 'vitest'
 import { createTerminalStore } from './useTerminalStore'
 import { getOperationStatus } from './selectors'
+import { operationTime } from '../utils/operationTime'
 
 function setup(initial: string | null = null) {
   const storage = {
@@ -16,6 +17,73 @@ function setup(initial: string | null = null) {
   const reload = () => createTerminalStore(() => storage)
   return { store: reload(), reload, storage }
 }
+
+test('некорректные причины и переходы не меняют смену', () => {
+  const { store, storage } = setup()
+  const { shift, selectOperator, startOperation, pauseOperation, resumeOperation } = store.getState()
+  const at = shift.createdAt
+  selectOperator('op-01')
+  expect(pauseOperation({ reasonId: 'break' }, at)).toBe(false)
+  expect(resumeOperation(at)).toBe(false)
+  startOperation(shift.tasks[0].id, at + 1)
+  const running = store.getState().shift
+  expect(pauseOperation({ reasonId: 'setup' }, at)).toBe(false)
+  expect(resumeOperation(at + 2)).toBe(false)
+  for (const reason of [
+    { reasonId: '' }, { reasonId: 'unknown' }, { reasonId: 'other' },
+    { reasonId: 'other', comment: '  \n ' },
+  ]) expect(pauseOperation(reason, at + 2)).toBe(false)
+  expect(store.getState().shift).toBe(running)
+  expect(storage.setItem).toHaveBeenCalledTimes(2)
+})
+
+test('две паузы с перезагрузкой исключаются из работы и записываются один раз', () => {
+  const { store, reload, storage } = setup()
+  const { shift, selectOperator, startOperation, pauseOperation } = store.getState()
+  const at = shift.createdAt
+  selectOperator('op-01')
+  startOperation(shift.tasks[0].id, at)
+  expect(pauseOperation({ reasonId: 'other', comment: '  Проверка  ' }, at + 2000)).toBe(true)
+  expect(pauseOperation({ reasonId: 'break' }, at + 2000)).toBe(false)
+  const restored = reload()
+  const paused = restored.getState()
+  expect(paused.shift.activeOperation).toMatchObject({
+    status: 'paused',
+    pauses: [{ reasonId: 'other', comment: 'Проверка', startedAt: at + 2000, endedAt: null }],
+  })
+  expect(operationTime(paused.shift.activeOperation, at + 5000, 10000))
+    .toMatchObject({ workMs: 2000, pauseMs: 3000 })
+  expect(paused.resumeOperation(at + 1999)).toBe(false)
+  expect(paused.resumeOperation(at + 5000)).toBe(true)
+  expect(paused.resumeOperation(at + 5000)).toBe(false)
+  expect(paused.pauseOperation({ reasonId: 'setup', comment: 'скрытый текст' }, at + 6000)).toBe(true)
+  expect(paused.resumeOperation(at + 8000)).toBe(true)
+  const final = reload().getState().shift
+  expect(final.activeOperation?.status).toBe('running')
+  expect(operationTime(final.activeOperation, at + 9000, 10000))
+    .toMatchObject({ workMs: 4000, pauseMs: 5000 })
+  expect(final.events).toMatchObject([
+    { type: 'started' },
+    { type: 'paused', reason: { reasonId: 'other', comment: 'Проверка' } },
+    { type: 'resumed', pauseMs: 3000 },
+    { type: 'paused', reason: { reasonId: 'setup' } },
+    { type: 'resumed', pauseMs: 2000 },
+  ])
+  expect(final.activeOperation?.pauses[1].comment).toBeUndefined()
+  expect(storage.setItem).toHaveBeenCalledTimes(6)
+})
+
+test('расхождение причины паузы и журнала блокирует восстановление', () => {
+  const { store, reload } = setup()
+  const { shift, selectOperator, startOperation, pauseOperation } = store.getState()
+  selectOperator('op-01')
+  startOperation(shift.tasks[0].id, shift.createdAt)
+  pauseOperation({ reasonId: 'break' }, shift.createdAt)
+  const saved = structuredClone(store.getState().shift)
+  saved.activeOperation!.pauses[0].reasonId = 'setup'
+  store.setState({ shift: saved })
+  expect(reload().getState().storageWarning).toBeTruthy()
+})
 
 test('выбор и смена сохраняют только ID, последняя запись восстанавливается', () => {
   const { store, reload, storage } = setup()

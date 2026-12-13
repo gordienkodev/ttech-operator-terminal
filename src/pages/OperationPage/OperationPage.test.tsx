@@ -1,9 +1,50 @@
 import { renderToStaticMarkup } from 'react-dom/server'
 import { expect, test, vi } from 'vitest'
 import { createDemoShift } from '../../data/demoOperations'
+import { PauseReasonModal } from '../../features/pause-operation/PauseReasonModal/PauseReasonModal'
 import { OperationPage } from './OperationPage'
 import { OperationsPage } from '../OperationsPage/OperationsPage'
 import * as terminal from '../../store/useTerminalStore'
+
+test('выбор причины не запускает паузу, доступна отмена и заблокировано подтверждение', () => {
+  const confirm = vi.fn()
+  const html = renderToStaticMarkup(<PauseReasonModal onConfirm={confirm} onDismiss={() => {}} />)
+  expect(html.match(/type="radio"/g)).toHaveLength(7)
+  expect(html).toContain('Другая причина')
+  expect(html).toContain('<button type="button">Отмена</button>')
+  expect(html).toMatch(/<button[^>]*disabled[^>]*>Подтвердить<\/button>/)
+  expect(confirm).not.toHaveBeenCalled()
+})
+
+test('на паузе видны причина, простой и единственное доступное действие «Продолжил»', () => {
+  const initial = terminal.useTerminalStore.getInitialState()
+  const shift = createDemoShift()
+  const task = shift.tasks[0]
+  const startedAt = shift.createdAt
+  shift.activeOperation = {
+    taskId: task.id, operatorId: 'op-01', startedAt, status: 'paused',
+    pauses: [
+      { reasonId: 'break', startedAt, endedAt: startedAt + 2000 },
+      { reasonId: 'setup', startedAt: startedAt + 5000, endedAt: null },
+    ],
+  }
+  vi.spyOn(terminal, 'useTerminalStore').mockImplementation(
+    selector => selector({ ...initial, shift, selectedOperatorId: 'op-01' }),
+  )
+  vi.spyOn(Date, 'now').mockReturnValue(startedAt + 15000)
+  try {
+    const html = renderToStaticMarkup(<OperationPage task={task} backRef={null} onBack={() => {}} />)
+    expect(html).toContain('На паузе')
+    expect(html).toContain('Наладка')
+    expect(html).toContain('00:03')
+    expect(html).toContain('00:12')
+    expect(html).toContain('00:10')
+    expect(html).toContain('Продолжил')
+    expect(html.match(/<button[^>]*disabled/g)).toHaveLength(3)
+  } finally {
+    vi.restoreAllMocks()
+  }
+})
 
 test('до начала доступны возврат и запуск', () => {
   const task = createDemoShift().tasks[0]
@@ -29,7 +70,7 @@ test('после восстановления открывается актив�
     expect(html).toContain(task.name)
     expect(html).toContain('В работе')
     expect(html).toContain('00:15')
-    expect(html.match(/<button[^>]*disabled/g)).toHaveLength(4)
+    expect(html.match(/<button[^>]*disabled/g)).toHaveLength(3)
   } finally {
     vi.restoreAllMocks()
   }

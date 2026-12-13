@@ -18,13 +18,17 @@
   cursor: pointer;
 }
 
+.actions .pause:enabled {
+  background: var(--color-pause);
+}
+
 .actions button:disabled {
   background: #e2e8f0;
   color: var(--color-muted);
   cursor: default;
 }
 
-@media (width < 640px) {
+@media (width < 760px) {
   .actions {
     gap: var(--space-2);
   }

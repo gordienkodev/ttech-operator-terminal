@@ -1,5 +1,7 @@
 import { ArrowLeft } from 'lucide-react'
 import { useEffect, useState, type Ref } from 'react'
+import { pauseReasons } from '../../data/reasons'
+import { PauseReasonModal } from '../../features/pause-operation/PauseReasonModal/PauseReasonModal'
 import { OperationActions } from '../../features/track-operation/OperationActions/OperationActions'
 import { OperationTimer } from '../../features/track-operation/OperationTimer/OperationTimer'
 import { useTerminalStore } from '../../store/useTerminalStore'
@@ -17,6 +19,9 @@ export function OperationPage({ task, onBack, backRef }: Props) {
   const active = useTerminalStore(state => state.shift.activeOperation)
   const result = useTerminalStore(state => state.shift.results[task.id])
   const start = useTerminalStore(state => state.startOperation)
+  const pause = useTerminalStore(state => state.pauseOperation)
+  const resume = useTerminalStore(state => state.resumeOperation)
+  const [choosingReason, setChoosingReason] = useState(false)
   const [now, setNow] = useState(Date.now)
   const [error, setError] = useState(false)
 
@@ -32,6 +37,7 @@ export function OperationPage({ task, onBack, backRef }: Props) {
   }, [active])
 
   const time = operationTime(active, now, task.normMs)
+  const open = active?.status === 'paused' ? active.pauses.at(-1) : undefined
 
   return (
     <section className={styles.page}>
@@ -47,6 +53,13 @@ export function OperationPage({ task, onBack, backRef }: Props) {
             {active && <>
               <dt>Начало</dt><dd>{new Date(active.startedAt).toLocaleTimeString('ru-RU')}</dd>
               <dt>Простой</dt><dd>{formatDuration(time.pauseMs)}</dd>
+              {open && <>
+                <dt>Пауза</dt><dd>{formatDuration(Math.max(0, now - open.startedAt))}</dd>
+                <dt>Причина</dt>
+                <dd className={styles.reason}>
+                  {open.comment ?? pauseReasons.find(item => item.id === open.reasonId)?.label}
+                </dd>
+              </>}
             </>}
           </dl>
         </div>
@@ -54,8 +67,21 @@ export function OperationPage({ task, onBack, backRef }: Props) {
           ? <p>Годных {result.goodCount} · Брак {result.rejectCount}</p>
           : <OperationTimer status={active?.status ?? 'pending'} {...time} />}
       </div>
-      {!result && <OperationActions canStart={!active} onStart={() => setError(!start(task.id))} />}
-      {error && <p role="alert">Не удалось начать задание. Проверьте системное время.</p>}
+      {!result && <OperationActions
+        status={active?.status ?? 'pending'}
+        onStart={() => setError(!start(task.id))}
+        onPause={() => setChoosingReason(true)}
+        onResume={() => setError(!resume())}
+      />}
+      {choosingReason && <PauseReasonModal
+        onDismiss={() => setChoosingReason(false)}
+        onConfirm={reason => {
+          const at = Date.now()
+          setNow(at)
+          return pause(reason, at)
+        }}
+      />}
+      {error && <p role="alert">Не удалось начать или продолжить задание. Проверьте системное время.</p>}
     </section>
   )
 }

@@ -13,9 +13,12 @@ export interface OperationResult {
   rejectCount: number
 }
 
-export interface PauseInterval {
+export interface ReasonSelection {
   reasonId: string
   comment?: string
+}
+
+export interface PauseInterval extends ReasonSelection {
   startedAt: number
   endedAt: number | null
 }
@@ -28,14 +31,20 @@ export interface ActiveOperation {
   pauses: PauseInterval[]
 }
 
-export interface ShiftEvent {
+interface EventBase {
   id: string
   shiftId: string
   taskId: string
   operatorId: string
   at: number
-  type: 'started'
 }
+
+export type ShiftEventPayload =
+  | { type: 'started' }
+  | { type: 'paused', reason: ReasonSelection }
+  | { type: 'resumed', pauseMs: number }
+
+export type ShiftEvent = EventBase & ShiftEventPayload
 
 export interface ShiftState {
   id: string

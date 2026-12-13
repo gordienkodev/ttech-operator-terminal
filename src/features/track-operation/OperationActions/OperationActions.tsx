@@ -2,17 +2,20 @@ import { CircleCheck, Pause, Play } from 'lucide-react'
 import styles from './OperationActions.module.css'
 
 interface Props {
-  canStart: boolean
+  status: 'pending' | 'running' | 'paused'
   onStart: () => void
+  onPause: () => void
+  onResume: () => void
 }
 
-export function OperationActions({ canStart, onStart }: Props) {
+export function OperationActions({ status, onStart, onPause, onResume }: Props) {
+  const paused = status === 'paused'
   return (
     <div className={styles.actions}>
-      <button type="button" disabled={!canStart} onClick={onStart}>
-        <Play aria-hidden="true" /> Начал
+      <button type="button" disabled={status === 'running'} onClick={paused ? onResume : onStart}>
+        <Play aria-hidden="true" /> {paused ? 'Продолжил' : 'Начал'}
       </button>
-      <button type="button" disabled>
+      <button type="button" className={styles.pause} disabled={status !== 'running'} onClick={onPause}>
         <Pause aria-hidden="true" /> Пауза
       </button>
       <button type="button" disabled>

@@ -56,6 +56,12 @@
   font-variant-numeric: tabular-nums;
 }
 
+.panel .reason {
+  max-height: 5.6em;
+  overflow-y: auto;
+  color: var(--color-pause);
+}
+
 @media (width < 700px) {
   .panel {
     grid-template-columns: minmax(0, 1fr);
