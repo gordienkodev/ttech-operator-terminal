@@ -1,13 +1,14 @@
 import { ArrowLeft } from 'lucide-react'
 import { useEffect, useState, type Ref } from 'react'
 import { pauseReasons } from '../../data/reasons'
+import { OvertimeReasonModal } from '../../features/explain-overtime/OvertimeReasonModal/OvertimeReasonModal'
 import { FinishOperationModal } from '../../features/finish-operation/FinishOperationModal/FinishOperationModal'
 import { prepareFinish, requiresOvertimeReason } from '../../utils/finishOperation'
 import { PauseReasonModal } from '../../features/pause-operation/PauseReasonModal/PauseReasonModal'
 import { OperationActions } from '../../features/track-operation/OperationActions/OperationActions'
 import { OperationTimer } from '../../features/track-operation/OperationTimer/OperationTimer'
 import { useTerminalStore } from '../../store/useTerminalStore'
-import type { OperationTask } from '../../types/operation'
+import type { FinishSnapshot, OperationTask } from '../../types/operation'
 import { formatDuration, operationTime } from '../../utils/operationTime'
 import styles from './OperationPage.module.css'
 
@@ -24,7 +25,7 @@ export function OperationPage({ task, onBack, backRef }: Props) {
   const pause = useTerminalStore(state => state.pauseOperation)
   const resume = useTerminalStore(state => state.resumeOperation)
   const finish = useTerminalStore(state => state.finishOperation)
-  const [finishing, setFinishing] = useState(false)
+  const [finishStep, setFinishStep] = useState<'counts' | FinishSnapshot | null>(null)
   const [choosingReason, setChoosingReason] = useState(false)
   const [now, setNow] = useState(Date.now)
   const [error, setError] = useState(false)
@@ -76,19 +77,29 @@ export function OperationPage({ task, onBack, backRef }: Props) {
         onStart={() => setError(!start(task.id))}
         onPause={() => setChoosingReason(true)}
         onResume={() => setError(!resume())}
-        onFinish={() => setFinishing(true)}
+        onFinish={() => setFinishStep('counts')}
       />}
-      {finishing && active && <FinishOperationModal
+      {finishStep === 'counts' && active && <FinishOperationModal
         task={task}
-        onDismiss={() => setFinishing(false)}
+        onDismiss={() => setFinishStep(null)}
         onConfirm={counts => {
           const snapshot = prepareFinish(active, task.normMs, counts)
           if (snapshot && requiresOvertimeReason(snapshot)) {
-            return 'Норма превышена более чем на 20%. Ввод обязательной причины пока недоступен. Операция не завершена.'
+            setFinishStep(snapshot)
+            return null
           }
           if (!snapshot || !finish(snapshot)) return 'Не удалось завершить задание. Проверьте системное время.'
           onBack()
           return null
+        }}
+      />}
+      {finishStep && finishStep !== 'counts' && active && <OvertimeReasonModal
+        snapshot={finishStep}
+        onDismiss={() => setFinishStep(null)}
+        onConfirm={reason => {
+          if (!finish(finishStep, reason)) return false
+          onBack()
+          return true
         }}
       />}
       {choosingReason && <PauseReasonModal

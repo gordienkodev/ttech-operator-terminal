@@ -19,11 +19,12 @@ function setup(initial: string | null = null) {
   return { store: reload(), reload, storage }
 }
 
-function runningTask() {
+function runningTask(normMs?: number) {
   const context = setup()
   const { store } = context
   const { shift, selectOperator, startOperation } = store.getState()
   const task = shift.tasks[0]
+  if (normMs !== undefined) task.normMs = normMs
   selectOperator('op-01')
   startOperation(task.id, shift.createdAt)
   const prepare = (elapsed: number, goodCount = 0, rejectCount = 0) => prepareFinish(
@@ -295,4 +296,53 @@ test('ошибка записи оставляет выбор в памяти и
   expect(store.getState().selectOperator('op-01')).toBe(true)
   expect(store.getState().selectedOperatorId).toBe('op-01')
   expect(store.getState().storageWarning).toContain('не сохранён')
+})
+
+test.each([29_999, 30_000, 35_999, 36_000])('норма 30 с, работа %i мс — причина не нужна', elapsed => {
+  const { store, prepare } = runningTask(30_000)
+  expect(store.getState().finishOperation(prepare(elapsed)!)).toBe(true)
+})
+
+test('при превышении без причины нет частичного сохранения, повторная попытка фиксирует новое время', () => {
+  const { store, prepare, reload, task, at, storage } = runningTask(30_000)
+  const { finishOperation, shift } = store.getState()
+  storage.setItem.mockClear()
+  const draft = prepare(36_001, 12, 1)!
+  expect(finishOperation(draft)).toBe(false)
+  expect(finishOperation(draft, { reasonId: 'break' })).toBe(false)
+  expect(finishOperation(draft, { reasonId: 'other' })).toBe(false)
+  expect(finishOperation(draft, { reasonId: 'other', comment: '   ' })).toBe(false)
+  expect(storage.setItem).not.toHaveBeenCalled()
+  expect(reload().getState().shift).toEqual(shift)
+
+  const snapshot = prepare(39_000, 13, 1)!
+  const reason = { reasonId: 'material' }
+  const clock = vi.spyOn(Date, 'now').mockReturnValue(at + 55_000)
+  try {
+    expect(finishOperation(snapshot, reason)).toBe(true)
+    expect(finishOperation(snapshot, reason)).toBe(false)
+  } finally {
+    clock.mockRestore()
+  }
+  expect(storage.setItem).toHaveBeenCalledTimes(1)
+  const restored = reload().getState().shift
+  expect(restored.activeOperation).toBeNull()
+  expect(restored.events).toMatchObject([{ type: 'started' }, { type: 'finished', at: at + 39_000, taskId: task.id }])
+  expect(restored.results[task.id]).toEqual({ ...snapshot, overtimeReason: reason })
+  expect(selectOperations(restored).completed).toContainEqual(task)
+})
+
+test.each(['other', 'complexity'])('причина %s с комментарием сохраняется при завершении на паузе', reasonId => {
+  const { store, prepare, reload, task, at } = runningTask(30_000)
+  const { finishOperation, pauseOperation } = store.getState()
+  pauseOperation({ reasonId: 'break' }, at + 37_000)
+  const draft = prepare(60_000)!
+  expect(finishOperation(draft, { reasonId, comment: '  Проверка  ' })).toBe(true)
+  const { shift } = reload().getState()
+  expect(shift.results[task.id]).toMatchObject({
+    workMs: 37_000, pauseMs: 23_000, overtimeReason: { reasonId, comment: 'Проверка' },
+  })
+  expect(shift.events.map(event => event.type)).toEqual(['started', 'paused', 'finished'])
+  store.setState({ shift: { ...shift, results: { [task.id]: draft } } })
+  expect(reload().getState().storageWarning).toBeTruthy()
 })

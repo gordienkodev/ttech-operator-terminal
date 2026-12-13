@@ -28,7 +28,11 @@ export interface FinishSnapshot extends ProductionCounts {
   pauses: PauseInterval[]
 }
 
-export type OperationResult = LegacyResult | FinishSnapshot
+export interface CompletedResult extends FinishSnapshot {
+  overtimeReason?: ReasonSelection
+}
+
+export type OperationResult = LegacyResult | CompletedResult
 
 export interface ReasonSelection {
   reasonId: string

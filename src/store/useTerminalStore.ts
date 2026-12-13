@@ -2,8 +2,8 @@ import { create } from 'zustand'
 import { persist, type PersistStorage } from 'zustand/middleware'
 import { findOperator } from '../data/operators'
 import { createDemoShift } from '../data/demoOperations'
-import { normalizePauseReason } from '../data/reasons'
-import type { ActiveOperation, FinishSnapshot, ReasonSelection, ShiftEventPayload, ShiftState } from '../types/operation'
+import { normalizeOvertimeReason, normalizePauseReason } from '../data/reasons'
+import type { ActiveOperation, CompletedResult, FinishSnapshot, ReasonSelection, ShiftEventPayload, ShiftState } from '../types/operation'
 import { matchesSnapshot, prepareFinish, requiresOvertimeReason } from '../utils/finishOperation'
 import { isValidShift } from './isValidShift'
 import { getOperationStatus } from './selectors'
@@ -21,7 +21,7 @@ interface TerminalState extends TerminalData {
   pauseOperation: (reason: ReasonSelection, now?: number) => boolean
   resumeOperation: (now?: number) => boolean
   startOperation: (taskId: string, now?: number) => boolean
-  finishOperation: (snapshot: FinishSnapshot) => boolean
+  finishOperation: (snapshot: FinishSnapshot, reason?: ReasonSelection) => boolean
 }
 
 export function createTerminalStore(getStorage = () => window.localStorage) {
@@ -60,7 +60,7 @@ export function createTerminalStore(getStorage = () => window.localStorage) {
     persist<TerminalState, [], [], TerminalData>(
       (save) => {
         function record(activeOperation: ActiveOperation, at: number,
-          event: Exclude<ShiftEventPayload, { type: 'finished' }> | { type: 'finished', result: FinishSnapshot }) {
+          event: Exclude<ShiftEventPayload, { type: 'finished' }> | { type: 'finished', result: CompletedResult }) {
           const { shift, selectedOperatorId } = get()
           const { taskId, operatorId } = activeOperation
           if (operatorId !== selectedOperatorId || !Number.isSafeInteger(at) || at > 8.64e15 ||
@@ -109,13 +109,18 @@ export function createTerminalStore(getStorage = () => window.localStorage) {
               now, { type: 'started' },
             )
           },
-          finishOperation(snapshot) {
+          finishOperation(snapshot, reason) {
             const { shift } = get()
             const active = shift.activeOperation
             const task = shift.tasks.find(item => item.id === snapshot.taskId)
             if (!active || !task || shift.results[task.id]) return false
-            const result = prepareFinish(active, task.normMs, snapshot, snapshot.finishedAt)
-            if (!result || requiresOvertimeReason(result) || !matchesSnapshot(result, snapshot)) return false
+            const result: CompletedResult | null = prepareFinish(active, task.normMs, snapshot, snapshot.finishedAt)
+            if (!result || !matchesSnapshot(result, snapshot)) return false
+            if (requiresOvertimeReason(result)) {
+              const selection = normalizeOvertimeReason(reason)
+              if (!selection) return false
+              result.overtimeReason = selection
+            } else if (reason !== undefined) return false
             return record(active, result.finishedAt, { type: 'finished', result })
           },
           pauseOperation(selection, now = Date.now()) {

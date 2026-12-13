@@ -1,6 +1,7 @@
 import { renderToStaticMarkup } from 'react-dom/server'
 import { expect, test, vi } from 'vitest'
 import { createDemoShift } from '../../data/demoOperations'
+import { OvertimeReasonModal } from '../../features/explain-overtime/OvertimeReasonModal/OvertimeReasonModal'
 import { FinishOperationModal } from '../../features/finish-operation/FinishOperationModal/FinishOperationModal'
 import { PauseReasonModal } from '../../features/pause-operation/PauseReasonModal/PauseReasonModal'
 import { OperationPage } from './OperationPage'
@@ -89,4 +90,23 @@ test('после восстановления открывается актив�
   } finally {
     vi.restoreAllMocks()
   }
+})
+
+test('окно превышения показывает зафиксированное время и отклонение, требует выбор причины', () => {
+  const confirm = vi.fn()
+  const snapshot = {
+    taskId: 'demo', operatorId: 'op-01', startedAt: 0, finishedAt: 39_000, normMs: 30_000,
+    workMs: 39_000, pauseMs: 0, pauses: [], goodCount: 12, rejectCount: 1,
+  }
+  const html = renderToStaticMarkup(
+    <OvertimeReasonModal snapshot={snapshot} onConfirm={confirm} onDismiss={() => {}} />,
+  )
+  expect(html).toContain('00:30')
+  expect(html).toContain('00:39')
+  expect(html).toContain('+0,15 мин (+30%)')
+  expect(html.match(/type="radio"/g)).toHaveLength(7)
+  expect(html).toContain('Другая причина')
+  expect(html).toContain('Отмена')
+  expect(html).toMatch(/<button[^>]*disabled[^>]*>Завершить</)
+  expect(confirm).not.toHaveBeenCalled()
 })

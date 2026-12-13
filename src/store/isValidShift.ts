@@ -1,6 +1,6 @@
 import type { ActiveOperation, ShiftState } from '../types/operation'
 import { findOperator } from '../data/operators'
-import { normalizePauseReason } from '../data/reasons'
+import { normalizeOvertimeReason, normalizePauseReason } from '../data/reasons'
 import { isCount, matchesPauses, matchesSnapshot, prepareFinish, requiresOvertimeReason } from '../utils/finishOperation'
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -59,7 +59,11 @@ export function isValidShift(value: unknown): value is ShiftState {
       const snapshot = prepareFinish(active, norms.get(taskId)!, {
         goodCount: result.goodCount, rejectCount: result.rejectCount,
       }, at)
-      if (!snapshot || requiresOvertimeReason(snapshot) || !matchesSnapshot(snapshot, result)) return false
+      if (!snapshot || !matchesSnapshot(snapshot, result)) return false
+      if (requiresOvertimeReason(snapshot)) {
+        const reason = normalizeOvertimeReason(result.overtimeReason)
+        if (!reason || !isRecord(result.overtimeReason) || reason.comment !== result.overtimeReason.comment) return false
+      } else if (result.overtimeReason !== undefined) return false
       finished.add(taskId)
       active = null
     } else return false
