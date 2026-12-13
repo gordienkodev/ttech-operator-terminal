@@ -1,7 +1,14 @@
 import { Factory, UserRound } from 'lucide-react'
+import type { Operator } from '../../types/operator'
 import styles from './Header.module.css'
 
-export function Header() {
+interface HeaderProps {
+  operator?: Operator
+  locked: boolean
+  onChangeOperator: () => void
+}
+
+export function Header({ operator, locked, onChangeOperator }: HeaderProps) {
   return (
     <header className={styles.header}>
       <div className={styles.identity}>
@@ -12,9 +19,15 @@ export function Header() {
         <Factory aria-hidden="true" size={22} />
         Станок №01
       </span>
-      <button type="button" className={styles.operator} aria-disabled="true">
+      <button
+        type="button"
+        className={styles.operator}
+        aria-haspopup="dialog"
+        disabled={locked}
+        onClick={onChangeOperator}
+      >
         <UserRound aria-hidden="true" size={24} />
-        Оператор не выбран
+        {operator?.name ?? 'Оператор не выбран'}
       </button>
     </header>
   )

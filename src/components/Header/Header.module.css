@@ -52,6 +52,14 @@
   background: var(--color-bg);
 }
 
+.operator:enabled {
+  cursor: pointer;
+}
+
+.operator:enabled:hover {
+  border-color: var(--color-primary);
+}
+
 .operator svg {
   flex-shrink: 0;
 }

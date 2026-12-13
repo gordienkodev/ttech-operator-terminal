@@ -9,7 +9,11 @@ test('терминал показывает станок и доступное �
   expect(html).toContain('T-TECH')
   expect(html).toMatch(/<h1[^>]*>Терминал оператора<\/h1>/)
   expect(html).toContain('Станок №01')
-  expect(html).toMatch(/<button[^>]*aria-disabled="true"[^>]*>.*Оператор не выбран<\/button>/)
+  expect(html).toMatch(/<button[^>]*aria-haspopup="dialog"[^>]*>.*Оператор не выбран<\/button>/)
+  expect(html).toContain('<dialog')
+  expect(html).toContain('Выберите оператора')
+  expect(html).toContain('Иванов И. И.')
+  expect(html).not.toContain('Отмена')
 })
 
 test('шапка находится перед основной областью с содержимым страницы', () => {
