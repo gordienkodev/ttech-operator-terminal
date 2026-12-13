@@ -1,0 +1,27 @@
+.banner {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: center;
+  gap: var(--space-2);
+  min-height: 128px;
+  padding: var(--space-6) clamp(var(--space-4), 3vw, var(--space-8));
+  border-radius: 16px;
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+}
+
+.status {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--color-progress);
+  font-size: var(--font-action);
+  font-weight: 600;
+}
+
+.banner h2 {
+  font-size: clamp(1.75rem, 3vw, 2.25rem);
+  font-weight: 700;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}

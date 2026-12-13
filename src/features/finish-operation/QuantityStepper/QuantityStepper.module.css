@@ -1,7 +1,10 @@
 .stepper {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: var(--space-2);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-3);
+  padding: var(--space-4);
+  background: var(--color-surface-muted);
+  border-radius: var(--radius-lg);
 }
 
 .total {
@@ -9,26 +12,29 @@
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;
-  align-items: baseline;
+  align-items: center;
   gap: var(--space-2);
-  font-weight: 600;
+  font-size: var(--font-action);
+  font-weight: 650;
+  color: var(--color-success);
 }
 
+.reject .total { color: var(--color-danger); }
+
 .total output {
-  font-size: 2rem;
+  font-size: 2.5rem;
   font-variant-numeric: tabular-nums;
+  line-height: 1.1;
 }
 
 .stepper button {
-  min-height: 64px;
-  font-size: 1.5rem;
+  background: var(--color-surface);
+  box-shadow: var(--shadow-card);
   color: var(--color-primary);
-  background: var(--color-bg);
+  font-size: 1.5rem;
   touch-action: manipulation;
 }
 
-.stepper button:disabled {
-  color: var(--color-muted);
-  opacity: 0.55;
-  cursor: default;
+@media (width < 380px) {
+  .stepper { padding: var(--space-3); gap: var(--space-2); }
 }

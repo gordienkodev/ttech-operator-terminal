@@ -1,4 +1,5 @@
 import { ArrowLeft } from 'lucide-react'
+import { OVERTIME_THRESHOLD_RATIO } from '../../config/constants'
 import { useEffect, useState, type Ref } from 'react'
 import { pauseReasons } from '../../data/reasons'
 import { OvertimeReasonModal } from '../../features/explain-overtime/OvertimeReasonModal/OvertimeReasonModal'
@@ -27,7 +28,7 @@ export function OperationPage({ task, onBack, backRef }: Props) {
   const operatorId = useTerminalStore(state => state.selectedOperatorId)
 
   return (
-    <section className={styles.page}>
+    <section className={result ? `${styles.page} ${styles.completed}` : styles.page}>
       <button className={styles.back} type="button" ref={backRef} disabled={!!active} onClick={onBack}>
         <ArrowLeft aria-hidden="true" /> К списку заданий
       </button>
@@ -85,7 +86,11 @@ function OperationWork({ task, onBack }: Pick<Props, 'task' | 'onBack'>) {
             </>}
           </dl>
         </div>
-        <OperationTimer status={active?.status ?? 'pending'} {...time} />
+        <OperationTimer
+          status={active?.status ?? 'pending'}
+          significant={time.workMs > task.normMs * (1 + OVERTIME_THRESHOLD_RATIO)}
+          {...time}
+        />
       </div>
       <OperationActions
         status={active?.status ?? 'pending'}

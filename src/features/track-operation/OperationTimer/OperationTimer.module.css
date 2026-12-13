@@ -1,19 +1,32 @@
 .timer {
+  --ring-color: var(--color-divider);
   position: relative;
   display: grid;
   place-items: center;
   align-content: center;
-  width: min(100%, 280px);
+  width: min(100%, 300px);
   aspect-ratio: 1;
   justify-self: center;
-  color: var(--color-primary);
-  font-weight: 600;
+  color: var(--color-muted);
+  font-weight: 650;
   text-align: center;
   container-type: inline-size;
 }
 
+.timer[data-status="running"] {
+  --ring-color: var(--color-progress);
+  color: var(--color-success);
+}
+
+.timer[data-status="paused"],
 .timer[data-exceeded="true"] {
-  color: var(--color-pause);
+  --ring-color: var(--color-warning);
+  color: var(--color-warning);
+}
+
+.timer[data-significant="true"] {
+  --ring-color: var(--color-danger);
+  color: var(--color-danger);
 }
 
 .timer svg {
@@ -21,16 +34,17 @@
   inset: 0;
   width: 100%;
   fill: none;
-  stroke-width: 5;
+  stroke-width: 4.5;
 }
 
 .timer span {
   font-size: 7cqi;
+  line-height: 1.25;
 }
 
 .timer strong {
   color: var(--color-text);
-  font-size: 22cqi;
+  font-size: 23.5cqi;
   font-variant-numeric: tabular-nums;
   line-height: 1.25;
 }

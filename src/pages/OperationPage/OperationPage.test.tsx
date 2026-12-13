@@ -33,6 +33,9 @@ function renderResult(result: OperationResult, selectedOperatorId = 'op-01') {
 
 test('завершённое задание показывает сохранённый результат, автора и только возврат', () => {
   const html = renderResult(completed, 'op-02')
+  const task = createDemoShift().tasks[0]
+  expect(html.match(/Выполнено/g)).toHaveLength(1)
+  expect(html).toContain(`<h2>№${task.code} · ${task.name}</h2>`)
   expect(html).toContain('Иванов И. И.')
   expect(html).toContain('Годные</dt><dd>12</dd>')
   expect(html).toContain('Брак</dt><dd>1</dd>')
@@ -123,6 +126,7 @@ test('до начала доступны возврат и запуск', () => 
   const html = renderToStaticMarkup(<OperationPage task={task} backRef={null} onBack={() => {}} />)
   expect(html).toContain('00:00')
   expect(html).toContain('Ожидает начала')
+  expect(html).not.toContain('Выполнено')
   expect(html.match(/<button[^>]*disabled/g)).toHaveLength(2)
   expect(html).toMatch(/<button type="button"><svg[^>]*.*Начал<\/button>/)
 })
