@@ -3,7 +3,8 @@ import { persist, type PersistStorage } from 'zustand/middleware'
 import { findOperator } from '../data/operators'
 import { createDemoShift } from '../data/demoOperations'
 import { normalizePauseReason } from '../data/reasons'
-import type { ActiveOperation, ReasonSelection, ShiftEventPayload, ShiftState } from '../types/operation'
+import type { ActiveOperation, FinishSnapshot, ReasonSelection, ShiftEventPayload, ShiftState } from '../types/operation'
+import { matchesSnapshot, prepareFinish, requiresOvertimeReason } from '../utils/finishOperation'
 import { isValidShift } from './isValidShift'
 import { getOperationStatus } from './selectors'
 
@@ -20,6 +21,7 @@ interface TerminalState extends TerminalData {
   pauseOperation: (reason: ReasonSelection, now?: number) => boolean
   resumeOperation: (now?: number) => boolean
   startOperation: (taskId: string, now?: number) => boolean
+  finishOperation: (snapshot: FinishSnapshot) => boolean
 }
 
 export function createTerminalStore(getStorage = () => window.localStorage) {
@@ -57,7 +59,8 @@ export function createTerminalStore(getStorage = () => window.localStorage) {
   return create<TerminalState>()((set, get, api) =>
     persist<TerminalState, [], [], TerminalData>(
       (save) => {
-        function record(activeOperation: ActiveOperation, at: number, event: ShiftEventPayload) {
+        function record(activeOperation: ActiveOperation, at: number,
+          event: Exclude<ShiftEventPayload, { type: 'finished' }> | { type: 'finished', result: FinishSnapshot }) {
           const { shift, selectedOperatorId } = get()
           const { taskId, operatorId } = activeOperation
           if (operatorId !== selectedOperatorId || !Number.isSafeInteger(at) || at > 8.64e15 ||
@@ -65,11 +68,15 @@ export function createTerminalStore(getStorage = () => window.localStorage) {
 
           const entry = {
             id: shift.id + ':' + shift.events.length,
-            shiftId: shift.id, taskId, operatorId, at, ...event,
+            shiftId: shift.id, taskId, operatorId, at,
+            ...(event.type === 'finished' ? { type: event.type } : event),
           }
+          const next = event.type === 'finished'
+            ? { activeOperation: null, results: { ...shift.results, [taskId]: event.result } }
+            : { activeOperation }
           try {
             save({
-              shift: { ...shift, activeOperation, events: [...shift.events, entry] },
+              shift: { ...shift, ...next, events: [...shift.events, entry] },
               storageWarning: null,
             })
           } catch {
@@ -101,6 +108,15 @@ export function createTerminalStore(getStorage = () => window.localStorage) {
               { taskId, operatorId, startedAt: now, status: 'running', pauses: [] },
               now, { type: 'started' },
             )
+          },
+          finishOperation(snapshot) {
+            const { shift } = get()
+            const active = shift.activeOperation
+            const task = shift.tasks.find(item => item.id === snapshot.taskId)
+            if (!active || !task || shift.results[task.id]) return false
+            const result = prepareFinish(active, task.normMs, snapshot, snapshot.finishedAt)
+            if (!result || requiresOvertimeReason(result) || !matchesSnapshot(result, snapshot)) return false
+            return record(active, result.finishedAt, { type: 'finished', result })
           },
           pauseOperation(selection, now = Date.now()) {
             const active = get().shift.activeOperation

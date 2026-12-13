@@ -1,10 +1,25 @@
 import { renderToStaticMarkup } from 'react-dom/server'
 import { expect, test, vi } from 'vitest'
 import { createDemoShift } from '../../data/demoOperations'
+import { FinishOperationModal } from '../../features/finish-operation/FinishOperationModal/FinishOperationModal'
 import { PauseReasonModal } from '../../features/pause-operation/PauseReasonModal/PauseReasonModal'
 import { OperationPage } from './OperationPage'
 import { OperationsPage } from '../OperationsPage/OperationsPage'
 import * as terminal from '../../store/useTerminalStore'
+
+test('окно завершения открывается с двумя нулевыми счётчиками и доступной отменой', () => {
+  const confirm = vi.fn()
+  const html = renderToStaticMarkup(
+    <FinishOperationModal task={createDemoShift().tasks[0]} onConfirm={confirm} onDismiss={() => {}} />,
+  )
+  expect(html).toContain('Годные')
+  expect(html).toContain('Брак')
+  expect(html.match(/>0<\/output>/g)).toHaveLength(2)
+  expect(html.match(/disabled="">−1/g)).toHaveLength(2)
+  expect(html.match(/>\+10<\/button>/g)).toHaveLength(2)
+  expect(html).toContain('Отмена')
+  expect(confirm).not.toHaveBeenCalled()
+})
 
 test('выбор причины не запускает паузу, доступна отмена и заблокировано подтверждение', () => {
   const confirm = vi.fn()
@@ -16,7 +31,7 @@ test('выбор причины не запускает паузу, доступ
   expect(confirm).not.toHaveBeenCalled()
 })
 
-test('на паузе видны причина, простой и единственное доступное действие «Продолжил»', () => {
+test('на паузе видны причина, простой и доступны «Продолжил» и «Закончил»', () => {
   const initial = terminal.useTerminalStore.getInitialState()
   const shift = createDemoShift()
   const task = shift.tasks[0]
@@ -40,7 +55,7 @@ test('на паузе видны причина, простой и единст�
     expect(html).toContain('00:12')
     expect(html).toContain('00:10')
     expect(html).toContain('Продолжил')
-    expect(html.match(/<button[^>]*disabled/g)).toHaveLength(3)
+    expect(html.match(/<button[^>]*disabled/g)).toHaveLength(2)
   } finally {
     vi.restoreAllMocks()
   }
@@ -70,7 +85,7 @@ test('после восстановления открывается актив�
     expect(html).toContain(task.name)
     expect(html).toContain('В работе')
     expect(html).toContain('00:15')
-    expect(html.match(/<button[^>]*disabled/g)).toHaveLength(3)
+    expect(html.match(/<button[^>]*disabled/g)).toHaveLength(2)
   } finally {
     vi.restoreAllMocks()
   }

@@ -1,6 +1,8 @@
 import { ArrowLeft } from 'lucide-react'
 import { useEffect, useState, type Ref } from 'react'
 import { pauseReasons } from '../../data/reasons'
+import { FinishOperationModal } from '../../features/finish-operation/FinishOperationModal/FinishOperationModal'
+import { prepareFinish, requiresOvertimeReason } from '../../utils/finishOperation'
 import { PauseReasonModal } from '../../features/pause-operation/PauseReasonModal/PauseReasonModal'
 import { OperationActions } from '../../features/track-operation/OperationActions/OperationActions'
 import { OperationTimer } from '../../features/track-operation/OperationTimer/OperationTimer'
@@ -21,6 +23,8 @@ export function OperationPage({ task, onBack, backRef }: Props) {
   const start = useTerminalStore(state => state.startOperation)
   const pause = useTerminalStore(state => state.pauseOperation)
   const resume = useTerminalStore(state => state.resumeOperation)
+  const finish = useTerminalStore(state => state.finishOperation)
+  const [finishing, setFinishing] = useState(false)
   const [choosingReason, setChoosingReason] = useState(false)
   const [now, setNow] = useState(Date.now)
   const [error, setError] = useState(false)
@@ -72,6 +76,20 @@ export function OperationPage({ task, onBack, backRef }: Props) {
         onStart={() => setError(!start(task.id))}
         onPause={() => setChoosingReason(true)}
         onResume={() => setError(!resume())}
+        onFinish={() => setFinishing(true)}
+      />}
+      {finishing && active && <FinishOperationModal
+        task={task}
+        onDismiss={() => setFinishing(false)}
+        onConfirm={counts => {
+          const snapshot = prepareFinish(active, task.normMs, counts)
+          if (snapshot && requiresOvertimeReason(snapshot)) {
+            return 'Норма превышена более чем на 20%. Ввод обязательной причины пока недоступен. Операция не завершена.'
+          }
+          if (!snapshot || !finish(snapshot)) return 'Не удалось завершить задание. Проверьте системное время.'
+          onBack()
+          return null
+        }}
       />}
       {choosingReason && <PauseReasonModal
         onDismiss={() => setChoosingReason(false)}

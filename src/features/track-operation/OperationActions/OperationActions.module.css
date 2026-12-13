@@ -18,6 +18,10 @@
   cursor: pointer;
 }
 
+.actions .finish:enabled {
+  background: var(--color-success);
+}
+
 .actions .pause:enabled {
   background: var(--color-pause);
 }

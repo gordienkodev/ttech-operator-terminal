@@ -7,11 +7,28 @@ export interface OperationTask {
   normMs: number
 }
 
-export interface OperationResult {
-  taskId: string
+export interface ProductionCounts {
   goodCount: number
   rejectCount: number
 }
+
+// В сохранениях ранних этапов есть только количество и ID задания.
+export interface LegacyResult extends ProductionCounts {
+  taskId: string
+}
+
+export interface FinishSnapshot extends ProductionCounts {
+  taskId: string
+  operatorId: string
+  startedAt: number
+  finishedAt: number
+  normMs: number
+  workMs: number
+  pauseMs: number
+  pauses: PauseInterval[]
+}
+
+export type OperationResult = LegacyResult | FinishSnapshot
 
 export interface ReasonSelection {
   reasonId: string
@@ -43,6 +60,7 @@ export type ShiftEventPayload =
   | { type: 'started' }
   | { type: 'paused', reason: ReasonSelection }
   | { type: 'resumed', pauseMs: number }
+  | { type: 'finished' }
 
 export type ShiftEvent = EventBase & ShiftEventPayload
 

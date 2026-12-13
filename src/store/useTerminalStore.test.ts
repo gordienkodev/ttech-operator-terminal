@@ -1,6 +1,7 @@
 import { expect, test, vi } from 'vitest'
 import { createTerminalStore } from './useTerminalStore'
-import { getOperationStatus } from './selectors'
+import { getOperationStatus, selectOperations } from './selectors'
+import { prepareFinish } from '../utils/finishOperation'
 import { operationTime } from '../utils/operationTime'
 
 function setup(initial: string | null = null) {
@@ -17,6 +18,97 @@ function setup(initial: string | null = null) {
   const reload = () => createTerminalStore(() => storage)
   return { store: reload(), reload, storage }
 }
+
+function runningTask() {
+  const context = setup()
+  const { store } = context
+  const { shift, selectOperator, startOperation } = store.getState()
+  const task = shift.tasks[0]
+  selectOperator('op-01')
+  startOperation(task.id, shift.createdAt)
+  const prepare = (elapsed: number, goodCount = 0, rejectCount = 0) => prepareFinish(
+    store.getState().shift.activeOperation!, task.normMs, { goodCount, rejectCount }, shift.createdAt + elapsed,
+  )
+  return { ...context, task, at: shift.createdAt, prepare }
+}
+
+test('завершение сохраняется одной записью, обновляет прогресс и исключает повторный запуск', () => {
+  const { store, task, at, prepare, reload, storage } = runningTask()
+  const { finishOperation, shift } = store.getState()
+  const snapshot = prepare(15000, 12, 1)!
+  expect(store.getState().shift).toBe(shift)
+  storage.setItem.mockClear()
+  expect(finishOperation(snapshot)).toBe(true)
+  expect(finishOperation(snapshot)).toBe(false)
+  expect(storage.setItem).toHaveBeenCalledTimes(1)
+  const restored = reload().getState()
+  expect(restored.shift.activeOperation).toBeNull()
+  expect(restored.shift.results[task.id]).toMatchObject({
+    goodCount: 12, rejectCount: 1, startedAt: at, finishedAt: at + 15000,
+    operatorId: 'op-01', workMs: 15000, pauseMs: 0, normMs: task.normMs,
+  })
+  expect(restored.shift.events).toMatchObject([
+    { type: 'started' }, { type: 'finished', taskId: task.id, at: at + 15000 },
+  ])
+  expect(selectOperations(restored.shift)).toMatchObject({
+    progress: { total: 12, completed: 1, remaining: 11 }, completed: [task],
+  })
+  expect(restored.startOperation(task.id, at + 16000)).toBe(false)
+  expect(restored.startOperation(shift.tasks[1].id, at + 16000)).toBe(true)
+  expect(reload().getState().shift.activeOperation?.taskId).toBe(shift.tasks[1].id)
+})
+
+test('завершение с 0/0 закрывает паузу в момент подтверждения без возобновления', () => {
+  const { store, task, at, prepare, reload } = runningTask()
+  const { pauseOperation, resumeOperation, finishOperation } = store.getState()
+  pauseOperation({ reasonId: 'setup' }, at + 1000)
+  resumeOperation(at + 3000)
+  pauseOperation({ reasonId: 'break' }, at + 4000)
+  expect(prepare(3999)).toBeNull()
+  const snapshot = prepare(9000)!
+  expect(store.getState().shift.activeOperation?.pauses.at(-1)?.endedAt).toBeNull()
+  expect(finishOperation(snapshot)).toBe(true)
+  const { shift } = reload().getState()
+  expect(shift.events.map(event => event.type)).toEqual(['started', 'paused', 'resumed', 'paused', 'finished'])
+  expect(shift.results[task.id]).toMatchObject({
+    goodCount: 0, rejectCount: 0, workMs: 2000, pauseMs: 7000, finishedAt: at + 9000,
+    pauses: [{ endedAt: at + 3000 }, { endedAt: at + 9000 }],
+  })
+})
+
+test('сверх 120% рабочего времени завершение блокируется, ровно 120% допустимо', () => {
+  const { store, task, at, prepare } = runningTask()
+  const { finishOperation, pauseOperation } = store.getState()
+  const limit = task.normMs * 1.2
+  const before = store.getState().shift
+  expect(finishOperation(prepare(limit + 1)!)).toBe(false)
+  expect(store.getState().shift).toBe(before)
+  pauseOperation({ reasonId: 'break' }, at + limit)
+  expect(finishOperation(prepare(limit + 60000)!)).toBe(true)
+})
+
+test('невалидные количества и устаревшие данные не сохраняются', () => {
+  const { store, prepare, at } = runningTask()
+  const { finishOperation, pauseOperation } = store.getState()
+  const snapshot = prepare(2000)!
+  for (const invalid of [-1, 0.1, NaN, Infinity, Number.MAX_SAFE_INTEGER + 1]) {
+    expect(prepare(2000, invalid)).toBeNull()
+    expect(prepare(2000, 0, invalid)).toBeNull()
+    expect(finishOperation({ ...snapshot, goodCount: invalid })).toBe(false)
+  }
+  expect(prepare(2000, Number.MAX_SAFE_INTEGER)).not.toBeNull()
+  pauseOperation({ reasonId: 'break' }, at + 1000)
+  expect(finishOperation(snapshot)).toBe(false)
+  expect(store.getState().shift.activeOperation?.status).toBe('paused')
+})
+
+test('расхождение результата и журнала блокирует восстановление', () => {
+  const { store, prepare, storage, task } = runningTask()
+  store.getState().finishOperation(prepare(1000)!)
+  const saved = JSON.parse(storage.getItem()!)
+  saved.state.shift.results[task.id].workMs++
+  expect(setup(JSON.stringify(saved)).store.getState().selectedOperatorId).toBeNull()
+})
 
 test('некорректные причины и переходы не меняют смену', () => {
   const { store, storage } = setup()
