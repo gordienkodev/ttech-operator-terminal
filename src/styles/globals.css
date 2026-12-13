@@ -1,0 +1,22 @@
+@import "tailwindcss";
+@import "./tokens.css";
+
+body {
+  background: var(--color-bg);
+  color: var(--color-text);
+  font-family: Inter, system-ui, sans-serif;
+  font-size: 1.125rem;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+:focus-visible {
+  outline: 3px solid var(--color-primary);
+  outline-offset: 3px;
+}
+
+@media (width < 640px) {
+  body {
+    font-size: 1rem;
+  }
+}
