@@ -1,5 +1,6 @@
 import { OperationPage } from '../OperationPage/OperationPage'
 import { useLayoutEffect, useRef, useState } from 'react'
+import { EventLog } from '../../features/view-event-log/EventLog/EventLog'
 import { OperationList } from '../../features/view-operations/OperationList/OperationList'
 import { OperationTabs, type OperationTab } from '../../features/view-operations/OperationTabs/OperationTabs'
 import { ShiftProgress } from '../../features/view-operations/ShiftProgress/ShiftProgress'
@@ -51,7 +52,7 @@ export function OperationsPage() {
               setSelectedTaskId(id)
             }}
           />
-          {/* Этап 9 — журнал отметок за смену */}
+          <EventLog shift={shift} />
         </div>
       </div>
     </>

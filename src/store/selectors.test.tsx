@@ -2,7 +2,25 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { expect, test } from 'vitest'
 import { createDemoShift } from '../data/demoOperations'
 import { OperationList } from '../features/view-operations/OperationList/OperationList'
-import { getOperationStatus, selectOperations } from './selectors'
+import { getOperationStatus, selectEvents, selectOperations } from './selectors'
+
+test('журнал фильтрует смену и задание, сохраняя порядок записи при равном времени', () => {
+  const shift = createDemoShift()
+  const [first, second] = shift.tasks
+  const common = { shiftId: shift.id, taskId: first.id, operatorId: 'op-01', at: 20 }
+  shift.events = [
+    { ...common, id: 'a', type: 'paused', reason: { reasonId: 'break' } },
+    { ...common, id: 'b', type: 'resumed', pauseMs: 0 },
+    { ...common, id: 'c', type: 'started', at: 10 },
+    { ...common, id: 'd', type: 'started', taskId: second.id, at: 30 },
+    { ...common, id: 'e', type: 'started', shiftId: 'another' },
+  ]
+  const ids = (id?: string) => selectEvents(shift, id).map(event => event.id)
+  expect(ids()).toEqual(['d', 'a', 'b', 'c'])
+  expect(ids(first.id)).toEqual(['c', 'a', 'b'])
+  expect(ids(second.id)).toEqual(['d'])
+  expect(shift.events.map(event => event.id)).toEqual(['a', 'b', 'c', 'd', 'e'])
+})
 
 test('демосмена начинается с 12 уникальных заданий без результатов', () => {
   const shift = createDemoShift()

@@ -8,6 +8,7 @@ import { PauseReasonModal } from '../../features/pause-operation/PauseReasonModa
 import { OperationActions } from '../../features/track-operation/OperationActions/OperationActions'
 import { OperationTimer } from '../../features/track-operation/OperationTimer/OperationTimer'
 import { CompletedOperationView } from '../../features/view-completed-operation/CompletedOperationView/CompletedOperationView'
+import { EventLog } from '../../features/view-event-log/EventLog/EventLog'
 import { useTerminalStore } from '../../store/useTerminalStore'
 import type { FinishSnapshot, OperationTask } from '../../types/operation'
 import { formatDuration, operationTime } from '../../utils/operationTime'
@@ -20,8 +21,9 @@ interface Props {
 }
 
 export function OperationPage({ task, onBack, backRef }: Props) {
-  const active = useTerminalStore(state => state.shift.activeOperation)
-  const result = useTerminalStore(state => state.shift.results[task.id])
+  const shift = useTerminalStore(state => state.shift)
+  const active = shift.activeOperation
+  const result = shift.results[task.id]
   const operatorId = useTerminalStore(state => state.selectedOperatorId)
 
   return (
@@ -32,7 +34,7 @@ export function OperationPage({ task, onBack, backRef }: Props) {
       {result
         ? <CompletedOperationView task={task} result={result} currentOperatorId={operatorId} />
         : <OperationWork task={task} onBack={onBack} />}
-      {/* Этап 9 — отметки выбранной операции */}
+      <EventLog shift={shift} taskId={task.id} />
     </section>
   )
 }
