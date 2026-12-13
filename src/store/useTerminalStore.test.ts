@@ -23,12 +23,29 @@ test('выбор и смена сохраняют только ID, послед�
   expect(store.getState().selectOperator('op-01')).toBe(true)
   expect(storage.setItem).toHaveBeenCalledWith(
     'ttech-operator-terminal',
-    JSON.stringify({ state: { selectedOperatorId: 'op-01' }, version: 1 }),
+    JSON.stringify({ state: { selectedOperatorId: 'op-01', shift: store.getState().shift }, version: 1 }),
   )
   const restored = reload()
   expect(restored.getState().selectedOperatorId).toBe('op-01')
   expect(restored.getState().selectOperator('op-02')).toBe(true)
   expect(reload().getState().selectedOperatorId).toBe('op-02')
+})
+
+test('запись этапа 2 сохраняет оператора и получает демосмену', () => {
+  const { store } = setup('{"version":1,"state":{"selectedOperatorId":"op-01"}}')
+  expect(store.getState().selectedOperatorId).toBe('op-01')
+  expect(store.getState().shift.tasks).toHaveLength(12)
+})
+
+test('смена оператора и перезагрузка сохраняют назначения и результаты', () => {
+  const { store, reload } = setup()
+  store.getState().selectOperator('op-01')
+  const shift = store.getState().shift
+  const task = { ...shift.tasks[0], normMs: 42_000 }
+  const results = { [task.id]: { taskId: task.id, goodCount: 2, rejectCount: 0 } }
+  store.setState({ shift: { ...shift, tasks: [task], results } })
+  store.getState().selectOperator('op-02')
+  expect(reload().getState().shift).toEqual({ ...shift, tasks: [task], results })
 })
 
 test('неизвестный ID не меняет текущий выбор', () => {
@@ -42,7 +59,8 @@ test('неизвестный ID не меняет текущий выбор', ()
 test('активная операция блокирует смену оператора', () => {
   const { store } = setup()
   store.getState().selectOperator('op-01')
-  store.setState({ shift: { activeOperation: { taskId: 'task-1' } } })
+  const { shift } = store.getState()
+  store.setState({ shift: { ...shift, activeOperation: { taskId: shift.tasks[0].id, status: 'running' } } })
   expect(store.getState().selectOperator('op-02')).toBe(false)
   expect(store.getState().selectedOperatorId).toBe('op-01')
 })
@@ -50,6 +68,7 @@ test('активная операция блокирует смену опера
 test.each([
   '{',
   '{"version":1,"state":null}',
+  '{"version":1,"state":{"selectedOperatorId":"op-01","shift":{"tasks":null}}}',
   '{"version":1,"state":{"selectedOperatorId":"unknown"}}',
   '{"version":2,"state":{"selectedOperatorId":"op-01"}}',
 ])('ошибочная запись требует нового выбора без перезаписи при загрузке (%s)', (raw) => {

@@ -1,0 +1,46 @@
+.panel {
+  padding: var(--space-4) var(--page-gutter);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  font-variant-numeric: tabular-nums;
+}
+
+.row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  color: var(--color-muted);
+}
+
+.row h2, .row strong {
+  font-size: clamp(1.25rem, 2.4vw, 1.625rem);
+  font-weight: 700;
+  color: var(--color-text);
+}
+
+.row strong {
+  color: var(--color-primary);
+}
+
+.row b {
+  color: var(--color-text);
+}
+
+.panel progress {
+  display: block;
+  width: 100%;
+  height: 10px;
+  margin-block: var(--space-3);
+  appearance: none;
+  border: 0;
+  border-radius: 6px;
+  overflow: hidden;
+  background: var(--color-bg);
+}
+
+.panel progress::-webkit-progress-bar { background: var(--color-bg); }
+.panel progress::-webkit-progress-value { background: var(--color-primary); }
+.panel progress::-moz-progress-bar { background: var(--color-primary); }

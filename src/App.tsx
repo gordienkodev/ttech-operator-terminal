@@ -4,6 +4,7 @@ import { Header } from './components/Header/Header'
 import { findOperator } from './data/operators'
 import { OperatorSelectModal } from './features/select-operator/OperatorSelectModal/OperatorSelectModal'
 import { useTerminalStore } from './store/useTerminalStore'
+import { OperationsPage } from './pages/OperationsPage/OperationsPage'
 
 export default function App() {
   const [changing, setChanging] = useState(false)
@@ -22,6 +23,7 @@ export default function App() {
         />
       }
     >
+      {operator && <OperationsPage />}
       {showPicker ? (
         <OperatorSelectModal onDismiss={() => setChanging(false)} />
       ) : warning && <p role="alert">{warning}</p>}
