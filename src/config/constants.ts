@@ -1,0 +1,1 @@
+export const OVERTIME_THRESHOLD_RATIO = 0.2

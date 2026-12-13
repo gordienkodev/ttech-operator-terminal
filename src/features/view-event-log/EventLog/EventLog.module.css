@@ -1,0 +1,33 @@
+.log {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+}
+
+.heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  min-height: 64px;
+  padding: var(--space-3) var(--space-4);
+  font-size: clamp(1.125rem, 3vw, 1.5rem);
+  font-weight: 700;
+}
+
+summary.heading {
+  cursor: pointer;
+  list-style: none;
+}
+
+summary.heading::-webkit-details-marker {
+  display: none;
+}
+
+.log[open] .heading svg {
+  transform: rotate(180deg);
+}
+
+.empty {
+  padding: 0 var(--space-4) var(--space-4);
+  color: var(--color-muted);
+}
